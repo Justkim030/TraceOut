@@ -1,0 +1,49 @@
+<div class="page-content">
+  <style>
+    /* Move inline spacing into a class to avoid inline style attributes */
+    .section-header--spaced { margin-top: var(--sp-8); }
+  </style>
+  <div class="section-header">
+    <div>
+      <h1 class="section-title">Manage Counties</h1>
+      <p class="section-subtitle">Add, edit, or delete geographical counties.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <form id="add-county-form" class="auth-form">
+      <div class="input-group">
+        <label class="input-label" for="county-name">County Name</label>
+        <input type="text" id="county-name" class="input" placeholder="e.g., Nairobi County" required />
+        <span class="input-error-msg" id="county-name-error" aria-live="polite"></span>
+      </div>
+      <button type="submit" class="btn btn-primary">Add County</button>
+    </form>
+  </div>
+
+  <div class="section-header section-header--spaced">
+    <div>
+      <h2 class="section-title">Existing Counties</h2>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="counties-list">
+        <!-- Counties will be loaded here by JavaScript -->
+        <tr>
+          <td colspan="3" class="text-center text-secondary">Loading counties...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script type="module" src="./admin-counties.js"></script>

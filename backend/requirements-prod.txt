@@ -1,0 +1,7 @@
+-r requirements.txt
+channels-redis==4.3.0
+django-redis==7.0.0
+django-storages==1.14.6
+boto3==1.44.7
+gunicorn==23.0.0
+sentry-sdk==2.75.0

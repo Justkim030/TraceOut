@@ -1,0 +1,10 @@
+[
+{"model": "apartments.dimensioncategory", "pk": 1, "fields": {"name": "Single Room"}},
+{"model": "apartments.dimensioncategory", "pk": 2, "fields": {"name": "Bedsitter"}},
+{"model": "apartments.dimensioncategory", "pk": 3, "fields": {"name": "Studio"}},
+{"model": "apartments.dimensioncategory", "pk": 4, "fields": {"name": "One Bedroom"}},
+{"model": "apartments.dimensioncategory", "pk": 5, "fields": {"name": "Two Bedroom"}},
+{"model": "apartments.dimensioncategory", "pk": 6, "fields": {"name": "Three Bedroom"}},
+{"model": "apartments.dimensioncategory", "pk": 7, "fields": {"name": "Four Bedroom"}},
+{"model": "apartments.dimensioncategory", "pk": 8, "fields": {"name": "Five Bedroom"}}
+]

@@ -1,0 +1,108 @@
+<div class="page-content">
+  <div class="section-header">
+    <div>
+      <h1 class="section-title">Manage Apartments</h1>
+      <p class="section-subtitle">Add new apartment listings to the system.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <form id="add-apartment-form" class="auth-form">
+      <div class="form-row">
+        <div class="input-group">
+          <label class="input-label" for="apartment-name">Apartment Name</label>
+          <input type="text" id="apartment-name" class="input" placeholder="e.g., Sunnyvale Apartments" required />
+          <span class="input-error-msg" id="apartment-name-error" aria-live="polite"></span>
+        </div>
+        <div class="input-group">
+          <label class="input-label" for="category">Category</label>
+          <select id="category" class="filter-select" required>
+            <option value="">Select Category</option>
+            <!-- Categories will be loaded here by JavaScript -->
+          </select>
+          <span class="input-error-msg" id="category-error" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="input-group">
+          <label class="input-label" for="address">Address</label>
+          <input type="text" id="address" class="input" placeholder="e.g., 123 Main St" required />
+          <span class="input-error-msg" id="address-error" aria-live="polite"></span>
+        </div>
+        <div class="input-group">
+          <label class="input-label" for="county">County</label>
+          <select id="county" class="filter-select" required>
+            <option value="">Select County</option>
+            <!-- Counties will be loaded here by JavaScript -->
+          </select>
+          <span class="input-error-msg" id="county-error" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="input-group">
+          <label class="input-label" for="latitude">Latitude</label>
+          <input type="number" step="any" id="latitude" class="input" placeholder="e.g., 34.0522" required />
+          <span class="input-error-msg" id="latitude-error" aria-live="polite"></span>
+        </div>
+        <div class="input-group">
+          <label class="input-label" for="longitude">Longitude</label>
+          <input type="number" step="any" id="longitude" class="input" placeholder="e.g., -118.2437" required />
+          <span class="input-error-msg" id="longitude-error" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="input-group">
+          <label class="input-label" for="price">Price</label>
+          <input type="number" step="0.01" id="price" class="input" placeholder="e.g., 1500.00" required />
+          <span class="input-error-msg" id="price-error" aria-live="polite"></span>
+        </div>
+        <div class="input-group">
+          <label class="input-label" for="total-units">Total Units</label>
+          <input type="number" id="total-units" class="input" placeholder="e.g., 10" required />
+          <span class="input-error-msg" id="total-units-error" aria-live="polite"></span>
+        </div>
+        <div class="input-group">
+          <label class="input-label" for="available-units">Available Units</label>
+          <input type="number" id="available-units" class="input" placeholder="e.g., 5" required />
+          <span class="input-error-msg" id="available-units-error" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label" for="description">Description</label>
+        <textarea id="description" class="input" rows="4" placeholder="A brief description of the apartment..."></textarea>
+      </div>
+
+      <div class="form-row--3">
+        <label class="remember-me">
+          <input type="checkbox" id="has-gas" class="checkbox" />
+          <span class="checkbox-custom"></span>
+          <span class="text-sm">Has Gas</span>
+        </label>
+        <label class="remember-me">
+          <input type="checkbox" id="has-water" class="checkbox" />
+          <span class="checkbox-custom"></span>
+          <span class="text-sm">Has Water</span>
+        </label>
+        <label class="remember-me">
+          <input type="checkbox" id="has-electricity" class="checkbox" />
+          <span class="checkbox-custom"></span>
+          <span class="text-sm">Has Electricity</span>
+        </label>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label" for="image-urls">Image URLs (comma-separated)</label>
+        <textarea id="image-urls" class="input" rows="3" placeholder="https://example.com/img1.jpg, https://example.com/img2.jpg"></textarea>
+        <span class="input-hint">Provide multiple image URLs separated by commas.</span>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Add Apartment</button>
+    </form>
+  </div>
+</div>
+
+<script type="module" src="./admin-apartments.js"></script>
