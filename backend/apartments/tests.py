@@ -4,7 +4,9 @@ from rest_framework.test import APIClient
 from rest_framework.authtoken.models import Token
 from apartments.models import FactHouse, DimensionCategory, DimensionLocation
 from django.core.files.uploadedfile import SimpleUploadedFile
+from io import BytesIO
 import json
+from PIL import Image
 
 User = get_user_model()
 
@@ -252,7 +254,9 @@ class ApartmentsAPITests(TestCase):
 
     def test_create_house_with_file_upload(self):
         """Test creating a house with an actual image file"""
-        image = SimpleUploadedFile("test_image.jpg", b"file_content", content_type="image/jpeg")
+        image_buffer = BytesIO()
+        Image.new("RGB", (1, 1)).save(image_buffer, format="PNG")
+        image = SimpleUploadedFile("test_image.png", image_buffer.getvalue(), content_type="image/png")
         data = {
             'name': 'Image House',
             'category': str(self.category.id),
@@ -271,6 +275,26 @@ class ApartmentsAPITests(TestCase):
         self.assertEqual(response.status_code, 201)
         house = FactHouse.objects.get(name='Image House')
         self.assertEqual(house.images.count(), 1)
+
+    def test_create_house_rejects_non_image_upload(self):
+        image = SimpleUploadedFile("fake.png", b"not an image", content_type="image/png")
+        data = {
+            'name': 'Invalid Image House',
+            'category': str(self.category.id),
+            'location': json.dumps({
+                'address': 'Image Street',
+                'latitude': 0,
+                'longitude': 0,
+                'county': None,
+            }),
+            'price': 5000,
+            'total_units': 1,
+            'available_units': 1,
+            'images': [image],
+        }
+        response = self.client.post(self.houses_list_url, data, format='multipart')
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(FactHouse.objects.filter(name='Invalid Image House').exists())
 
     def test_update_house_nested_location_and_images_urls(self):
         """Test updating a house with nested location and images_urls (PUT)"""

@@ -41,6 +41,7 @@ BACKGROUND_TASKS_ENABLED = os.getenv('BACKGROUND_TASKS_ENABLED', 'False') == 'Tr
 DRF_PAGE_SIZE = int(os.getenv('DRF_PAGE_SIZE', '20'))
 PASSWORD_MIN_LENGTH = int(os.getenv('PASSWORD_MIN_LENGTH', '8'))
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@example.com')
+FRONTEND_BASE_URL = os.getenv('FRONTEND_BASE_URL', 'http://localhost:5173').rstrip('/')
 CELERY_BROKER_URL = os.getenv(
     'CELERY_BROKER_URL',
     os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0'),
@@ -276,7 +277,7 @@ if os.getenv('SENTRY_DSN'):
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 # Where `collectstatic` will collect files for production
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 

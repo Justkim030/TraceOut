@@ -2,7 +2,7 @@
 
 ## 1. Executive Summary
 
-StayNest is a mobile-first apartment and house rental booking platform focused on the Kenyan market. It bridges the gap between property owners/staff and renters by providing a digital catalog, booking management, real-time messaging, and administrative tools. The platform supports hierarchical property browsing (County → Category → House), map-based discovery, favorites, and in-app notifications.
+StayNest is a responsive apartment and house rental web app focused on the Kenyan market. It bridges property owners/staff and renters with a digital catalog, booking management, real-time messaging, and administrative tools. The platform supports hierarchical property browsing (County → Category → House), map discovery, favorites, and in-app notifications. Users access the same app on desktop and mobile browsers or install it as a PWA; APK builds are not part of the release path.
 
 ## 2. Problem Statement
 
@@ -26,7 +26,7 @@ StayNest is a mobile-first apartment and house rental booking platform focused o
 - Save favorites for later.
 - Submit booking requests and track status.
 - Chat with property admin in real-time.
-- Receive in-app and local push notifications.
+- Receive in-app and browser notifications.
 - Reset password and delete account.
 - View properties on a map.
 
@@ -34,7 +34,7 @@ StayNest is a mobile-first apartment and house rental booking platform focused o
 
 - Launch an MVP with core browsing, booking, and messaging flows.
 - Achieve reliable local deployment with巡检 (PostgreSQL + Redis + Nginx).
-- Establish scalable architecture (DRF + Channels + Flutter) ready for future features (payments, reviews, AI recommendations).
+- Establish a scalable architecture (DRF + Channels + React PWA) ready for future features (payments, reviews, AI recommendations).
 
 ## 6. Scope (MVP)
 
@@ -61,7 +61,7 @@ StayNest is a mobile-first apartment and house rental booking platform focused o
 
 ## 7. Success Metrics
 
-- Core flows reachable via mobile app (browse → book → approve).
+- Core flows reachable in desktop and mobile browsers (browse → book → approve).
 - API response times under acceptable thresholds (DRF).
 - WebSocket messages delivered reliably.
 - 90%+ of critical backend paths covered by tests.

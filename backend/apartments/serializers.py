@@ -1,9 +1,10 @@
 from rest_framework import serializers
 from .models import FactHouse, DimensionCategory, DimensionLocation, County, HouseImage
-from .models import Booking, FavoriteHouse, Notification
+from .models import Booking, FavoriteHouse, Message, Notification
 from django.db.models import Q
 from django.contrib.auth import get_user_model
 from django.conf import settings
+from PIL import Image, UnidentifiedImageError
 
 
 class CountySerializer(serializers.ModelSerializer):
@@ -134,6 +135,27 @@ class FactHouseSerializer(serializers.ModelSerializer):
 
         return super().to_internal_value(data)
 
+    def _uploaded_images(self):
+        request = self.context.get('request')
+        files = request.FILES.getlist('images') if request else []
+        for image_file in files:
+            if image_file.size > 5 * 1024 * 1024:
+                raise serializers.ValidationError({'images': 'Each image must be 5 MB or smaller.'})
+            try:
+                with Image.open(image_file) as image:
+                    if image.format not in {'PNG', 'JPEG', 'GIF', 'WEBP'}:
+                        raise serializers.ValidationError({'images': 'Only PNG, JPEG, GIF, and WebP images are allowed.'})
+                    image.verify()
+            except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:
+                raise serializers.ValidationError({'images': 'Upload a valid PNG, JPEG, GIF, or WebP image.'}) from exc
+            finally:
+                image_file.seek(0)
+            if image_file.content_type and image_file.content_type not in {
+                'image/png', 'image/jpeg', 'image/gif', 'image/webp',
+            }:
+                raise serializers.ValidationError({'images': 'Only valid PNG, JPEG, GIF, and WebP images are allowed.'})
+        return files
+
     formatted_price = serializers.SerializerMethodField()
 
     def get_formatted_price(self, obj) -> str:
@@ -160,10 +182,11 @@ class FactHouseSerializer(serializers.ModelSerializer):
         return ret
 
     def create(self, validated_data):
+        images_files = self._uploaded_images()
         images_urls = validated_data.pop('images_urls', [])
         location_data = validated_data.pop('location', {})
 
-        # Support empty location payloads coming from the Flutter admin form.
+        # Support empty location payloads coming from multipart forms.
         # If location is missing, try to derive it from address if present.
         address = (location_data.get('address') or validated_data.get('location_address') or '').strip()
 
@@ -184,12 +207,8 @@ class FactHouseSerializer(serializers.ModelSerializer):
         # Create the house with the new location instance
         house = FactHouse.objects.create(location=location, **validated_data)
         
-        # Handle uploaded files from request.FILES (the 'images' key in Flutter)
-        request = self.context.get('request')
-        if request and request.FILES:
-            images_files = request.FILES.getlist('images')
-            for image_file in images_files:
-                HouseImage.objects.create(house=house, image_file=image_file)
+        for image_file in images_files:
+            HouseImage.objects.create(house=house, image_file=image_file)
 
         # Save image URLs as HouseImage instances
         for url in images_urls:
@@ -197,24 +216,18 @@ class FactHouseSerializer(serializers.ModelSerializer):
         return house
 
     def update(self, instance, validated_data):
+        images_files = self._uploaded_images()
         # Handle nested location updates and image URLs
         images_urls = validated_data.pop('images_urls', None)
         location_data = validated_data.pop('location', None)
 
         if location_data is not None:
-            address = (location_data.get('address') or '').strip()
-            if address:
-                location, _ = DimensionLocation.objects.get_or_create(
-                    address=address,
-                    defaults={**location_data, 'address': address},
-                )
-                instance.location = location
+            if instance.location_id:
+                for key, value in location_data.items():
+                    setattr(instance.location, key, value)
+                instance.location.save()
             else:
-                # Update existing location fields if present
-                if instance.location:
-                    for k, v in location_data.items():
-                        setattr(instance.location, k, v)
-                    instance.location.save()
+                instance.location = DimensionLocation.objects.create(**location_data)
 
         # Update simple fields
         for attr, value in validated_data.items():
@@ -225,6 +238,8 @@ class FactHouseSerializer(serializers.ModelSerializer):
         if images_urls:
             for url in images_urls:
                 HouseImage.objects.create(house=instance, image=url)
+        for image_file in images_files:
+            HouseImage.objects.create(house=instance, image_file=image_file)
 
         return instance
 
@@ -320,6 +335,23 @@ class NotificationSerializer(serializers.ModelSerializer):
         model = Notification
         fields = ['id', 'title', 'message', 'is_read', 'created_at']
         read_only_fields = ['user', 'created_at']
+
+
+class MessageSerializer(serializers.ModelSerializer):
+    sender_email = serializers.ReadOnlyField(source='sender.email')
+    recipient_email = serializers.ReadOnlyField(source='recipient.email')
+    recipient = serializers.PrimaryKeyRelatedField(queryset=get_user_model().objects.all())
+
+    class Meta:
+        model = Message
+        fields = ['id', 'sender', 'sender_email', 'recipient', 'recipient_email', 'content', 'is_read', 'created_at']
+        read_only_fields = ['id', 'sender', 'sender_email', 'recipient_email', 'is_read', 'created_at']
+
+    def validate_content(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError('Message cannot be empty.')
+        return value
 
 
 class LightHouseSerializer(serializers.ModelSerializer):

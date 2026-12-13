@@ -4,7 +4,7 @@ Only add listings after an in-person visit, a call with the landlord/caretaker/a
 
 ## 1. Configure the campus center
 
-Set `GOOGLE_MAPS_API_KEY` on the Django server and obtain coordinates via the official Places API. Set `CAMPUS_LATITUDE` and `CAMPUS_LONGITUDE` to those verified coordinates, and set `RENTAL_DISCOVERY_RADIUS_KM=7` (or another intended radius). Do not put an API key in the Flutter app or a CSV.
+Set `GOOGLE_MAPS_API_KEY` on the Django server and obtain coordinates via the official Places API. Set `CAMPUS_LATITUDE` and `CAMPUS_LONGITUDE` to those verified coordinates, and set `RENTAL_DISCOVERY_RADIUS_KM=7` (or another intended radius). Do not put a server API key in the web app or a CSV.
 
 ## 2. Discover candidates (optional)
 

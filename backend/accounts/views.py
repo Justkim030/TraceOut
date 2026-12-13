@@ -17,6 +17,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.utils.encoding import force_bytes, force_str
+from django.conf import settings
 from config.email import queue_email
 from datetime import timedelta
 from django.contrib.auth.password_validation import validate_password
@@ -98,7 +99,7 @@ def password_reset_request(request):
     
     token = default_token_generator.make_token(user)
     uid = urlsafe_base64_encode(force_bytes(user.pk))
-    reset_link = f"{request.build_absolute_uri('/')}api/v1/auth/password-reset-confirm/{uid}/{token}/"
+    reset_link = f"{settings.FRONTEND_BASE_URL}/reset-password?uid={uid}&token={token}"
     
     queue_email(
         'Password Reset Request',

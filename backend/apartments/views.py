@@ -12,6 +12,7 @@ from .models import (
     DimensionLocation,
     FactHouse,
     FavoriteHouse,
+    Message,
     Notification,
 )
 from django.db.models import Q
@@ -21,8 +22,11 @@ from .serializers import (
     FactHouseSerializer, CountySerializer, DimensionCategorySerializer, DimensionLocationSerializer,
     BookingSerializer, FavoriteHouseSerializer, NotificationSerializer
 )
+from .serializers import MessageSerializer
+from django.contrib.auth import get_user_model
 from config.email import queue_email
 from django.conf import settings
+from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.exceptions import ValidationError
 from datetime import date, timedelta
@@ -50,6 +54,21 @@ def _broadcast_house_update(house_id):
         )
     except Exception:
         logger.exception('Could not broadcast house update for house %s', house_id)
+
+
+def _broadcast_message_update(message):
+    channel_layer = get_channel_layer()
+    if channel_layer is None:
+        logger.warning('No Channels layer is configured; skipped message update for %s', message.pk)
+        return
+    low_id, high_id = sorted((message.sender_id, message.recipient_id))
+    try:
+        async_to_sync(channel_layer.group_send)(
+            f'messages_{low_id}_{high_id}',
+            {'type': 'message_update', 'message_id': message.pk},
+        )
+    except Exception:
+        logger.exception('Could not broadcast message update for message %s', message.pk)
 
 logger = logging.getLogger(__name__)
 
@@ -203,6 +222,19 @@ class FactHouseViewSet(viewsets.ModelViewSet):
             )
             instance.delete()
             transaction.on_commit(lambda: cache.delete('catalog_v1'))
+
+    @action(detail=True, methods=['post'], permission_classes=[IsPlatformAdmin])
+    def publish(self, request, pk=None):
+        house = self.get_object()
+        if request.data.get('consent_confirmed') is not True:
+            raise ValidationError({'consent_confirmed': 'Confirm the listing owner has permission to advertise this property.'})
+        house.consent_confirmed = True
+        house.is_verified = True
+        house.status = FactHouse.STATUS_PUBLISHED
+        house.verified_at = timezone.now()
+        house.save(update_fields=['consent_confirmed', 'is_verified', 'status', 'verified_at', 'updated_at'])
+        transaction.on_commit(lambda: cache.delete('catalog_v1'))
+        return Response(self.get_serializer(house).data)
 
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_fields = {
@@ -549,3 +581,77 @@ class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
     def unread_count(self, request):
         count = self.get_queryset().filter(is_read=False).count()
         return Response({'unread_count': count})
+
+
+class MessageViewSet(viewsets.ModelViewSet):
+    queryset = Message.objects.none()
+    serializer_class = MessageSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        queryset = Message.objects.select_related('sender', 'recipient')
+        contact_id = self.request.query_params.get('contact')
+        if _user_role(user) == 'admin':
+            queryset = queryset.filter(
+                Q(sender=user) | Q(recipient=user)
+            )
+        else:
+            queryset = queryset.filter(Q(sender=user) | Q(recipient=user))
+        if contact_id:
+            try:
+                contact_id = int(contact_id)
+            except (TypeError, ValueError):
+                return queryset.none()
+            queryset = queryset.filter(
+                (Q(sender=user, recipient_id=contact_id) | Q(sender_id=contact_id, recipient=user))
+            )
+        return queryset.order_by('created_at')
+
+    def perform_create(self, serializer):
+        sender = self.request.user
+        recipient = serializer.validated_data['recipient']
+        if sender == recipient:
+            raise ValidationError({'recipient': 'You cannot message yourself.'})
+        sender_is_admin = _user_role(sender) == 'admin'
+        recipient_is_admin = _user_role(recipient) == 'admin'
+        if sender_is_admin == recipient_is_admin:
+            raise ValidationError({'recipient': 'Messages are limited to renter/landlord and admin conversations.'})
+        message = serializer.save(sender=sender)
+        Notification.objects.create(
+            user=recipient,
+            title='New message',
+            message=f'You received a new message from {sender.get_full_name() or sender.email}.',
+        )
+        transaction.on_commit(lambda: _broadcast_message_update(message))
+
+    @action(detail=False, methods=['get'])
+    def contacts(self, request):
+        User = get_user_model()
+        if _user_role(request.user) == 'admin':
+            contact_ids = Message.objects.filter(
+                Q(sender=request.user) | Q(recipient=request.user)
+            ).values_list('sender_id', 'recipient_id')
+            ids = {user_id for pair in contact_ids for user_id in pair if user_id != request.user.id}
+            contacts = User.objects.filter(id__in=ids).select_related('profile').order_by('email')
+        else:
+            contacts = User.objects.filter(
+                Q(profile__role='admin') | Q(is_staff=True) | Q(is_superuser=True)
+            ).distinct().order_by('email')
+        return Response([
+            {
+                'id': contact.id,
+                'email': contact.email,
+                'first_name': contact.first_name,
+                'role': _user_role(contact),
+            }
+            for contact in contacts
+        ])
+
+    @action(detail=False, methods=['post'])
+    def mark_read(self, request):
+        message_ids = request.data.get('ids', [])
+        if not isinstance(message_ids, list) or not all(isinstance(item, int) for item in message_ids):
+            raise ValidationError({'ids': 'Provide a list of message IDs.'})
+        self.get_queryset().filter(id__in=message_ids, recipient=request.user).update(is_read=True)
+        return Response({'status': 'marked as read'})

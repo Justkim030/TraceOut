@@ -65,7 +65,7 @@ These journeys describe the end-to-end paths for the primary personas in StayNes
 
 ## 4. Error & Edge Flows
 
-- **Network offline**: HTTP requests fail; Flutter shows retry or cached data where available.
+- **Network offline**: API requests fail with a visible error; the PWA can still load its cached app shell and previously cached property images.
 - **Invalid credentials**: Login form returns 401; error message shown.
 - **Booking overlap**: Backend returns validation error; frontend shows toast.
 - **Image upload failure**: Multipart upload returns 4xx/5xx; retry or fallback.
