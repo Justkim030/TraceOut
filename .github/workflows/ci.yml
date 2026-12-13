@@ -2,21 +2,23 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  backend:
     runs-on: ubuntu-latest
-
     services:
       postgres:
         image: postgres:15
         env:
           POSTGRES_DB: rentals
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
         options: >-
@@ -25,23 +27,26 @@ jobs:
         image: redis:7
         ports:
           - 6379:6379
-
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements-prod.txt
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r backend/requirements-prod.txt
-      - name: Run tests
+      - name: Generate temporary Django test key
+        run: echo "DJANGO_SECRET_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(48))')" >> "$GITHUB_ENV"
+      - name: Test Django and verify migrations
         env:
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432/rentals
-          DJANGO_SECRET_KEY: ci-only-not-a-deployment-secret
+          DATABASE_URL: postgres://postgres@localhost:5432/rentals
+          DJANGO_DEBUG: "False"
         run: |
           cd backend
+          python manage.py makemigrations --check --dry-run
           python manage.py test \
             apartments.tests \
             apartments.tests_bookings \
@@ -52,18 +57,38 @@ jobs:
             accounts.tests \
             accounts.tests_profile \
             --no-input
-      - name: Pip audit
+      - name: Audit Python dependencies
         run: |
           python -m pip install pip-audit
           python -m pip_audit -r backend/requirements-prod.txt
-      - name: Build Flutter web
-        run: |
-          cd frontend
-          flutter --version
-          flutter pub get
-          flutter analyze --no-pub
-          flutter test --no-pub
-          flutter build web --release
-      - name: Build Docker images
-        run: |
-          docker build -t rentals-backend:ci ./backend
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: webapp/package-lock.json
+      - name: Install web dependencies
+        working-directory: webapp
+        run: npm ci
+      - name: Audit web dependencies
+        working-directory: webapp
+        run: npm audit --audit-level=moderate
+      - name: Test responsive PWA
+        working-directory: webapp
+        run: npm test
+      - name: Build responsive PWA
+        working-directory: webapp
+        run: npm run build
+      - name: Build deployment image
+        run: docker build -t staynest-web:ci ./webapp
+
+  backend-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build -t staynest-backend:ci ./backend

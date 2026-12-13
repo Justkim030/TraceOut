@@ -14,6 +14,7 @@ Schema status labels: **IMPLEMENTED** means present in models/migrations; **PLAN
 | `Booking` | `id`; nullable user FK (`SET_NULL`); house FK (`CASCADE`); indexed start/end dates; `num_occupants` IntegerField, min 1/default 1; optional move-in preference and notes; indexed status PENDING/CONFIRMED/CANCELLED; indexed created timestamp. |
 | `FavoriteHouse` | `id`; user and house FKs (`CASCADE`); created timestamp; unique `(user, house)`. |
 | `Notification` | `id`; user FK (`CASCADE`); title/message; indexed `is_read`; created timestamp. |
+| `Message` | `id`; sender/recipient user FKs (`CASCADE`); content (max 4,000 chars); indexed `is_read` and created timestamp; ordered by creation time; indexes for conversation history and unread recipient messages. |
 | `BookingAudit` | `id`; nullable booking FK (`CASCADE`); action; nullable actor FK (`SET_NULL`); details; created timestamp. Listing import events use this audit table with no booking reference. |
 | `accounts.Profile` | `id`; one-to-one user FK (`CASCADE`); role renter/landlord/admin, default renter; optional phone. Existing users are backfilled during the profile migration. |
 
@@ -29,20 +30,22 @@ FactHouse 1--* HouseImage
 User 1--* Booking *--1 FactHouse
 User 1--* FavoriteHouse *--1 FactHouse
 User 1--* Notification
+User 1--* Message (sender)
+User 1--* Message (recipient)
 Booking 1--* BookingAudit (nullable booking reference)
 User 1--1 Profile
 ```
 
-`Message` is not present in the current model and migration `0011` removes its unused table. Chat is **PLANNED**, not represented as a live schema feature.
+Messages are scoped to authenticated renter/landlord-to-admin conversations by the API; WebSocket access is separately checked for each conversation.
 
 ## Migrations and data behavior
 
 - Migrations are Django-managed and intended to work on SQLite and PostgreSQL.
-- Rental metadata, profiles, and optional stored images are added by `apartments.0011` and `accounts.0001`; coordinate indexes are added by `apartments.0012`.
+- Rental metadata, profiles, and optional stored images are added by `apartments.0011` and `accounts.0001`; coordinate indexes are added by `apartments.0012`; active messages are added by `apartments.0013`.
 - Existing listings receive safe defaults (`draft`, unverified, no consent). They are not public until verified and published. Importing verified data sets these fields explicitly.
 - Media bytes use Django's configured default storage (local by default, S3 when `USE_S3=True`); existing URL-based images remain supported.
 - The importer updates listings by normalized name plus coordinates rounded to five decimal places and never writes booking rows.
 
 ## Future schema work — PLANNED
 
-PostGIS, rental-unit entities, reviews/payments, chat, retention policies, and server push notifications are not current schema features. Geo filtering currently uses coordinate indexes and portable Haversine distance calculation in application code.
+PostGIS, rental-unit entities, reviews/payments, data-retention automation, and server push notifications are not current schema features. Geo filtering currently uses coordinate indexes and portable Haversine distance calculation in application code.

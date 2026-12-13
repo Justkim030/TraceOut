@@ -1,7 +1,9 @@
-from urllib.parse import parse_qs
 from django.contrib.auth.models import AnonymousUser
 from rest_framework.authtoken.models import Token
 from asgiref.sync import sync_to_async
+from rest_framework.exceptions import AuthenticationFailed
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework_simplejwt.exceptions import InvalidToken
 
 
 class TokenAuthMiddleware:
@@ -16,17 +18,20 @@ class TokenAuthMiddleware:
     async def __call__(self, scope, receive, send):
         # Work on a mutable copy of scope
         scope = dict(scope)
-        query_string = scope.get('query_string', b'').decode()
-        params = parse_qs(query_string)
-        token_vals = params.get('token') or params.get('auth_token')
-        token_key = token_vals[0] if token_vals else None
+        subprotocols = scope.get('subprotocols', [])
+        token_key = subprotocols[1] if len(subprotocols) > 1 and subprotocols[0] == 'staynest' else None
 
         if token_key:
             try:
                 token = await sync_to_async(Token.objects.select_related('user').get)(key=token_key)
                 scope['user'] = token.user
             except Token.DoesNotExist:
-                scope['user'] = AnonymousUser()
+                try:
+                    jwt_auth = JWTAuthentication()
+                    validated_token = await sync_to_async(jwt_auth.get_validated_token)(token_key)
+                    scope['user'] = await sync_to_async(jwt_auth.get_user)(validated_token)
+                except (InvalidToken, AuthenticationFailed):
+                    scope['user'] = AnonymousUser()
 
         return await self.inner(scope, receive, send)
 

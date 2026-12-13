@@ -2,7 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .views import (
     FactHouseViewSet, CountyViewSet, DimensionLocationViewSet, DimensionCategoryViewSet,
-    BookingViewSet,
+    BookingViewSet, MessageViewSet,
 )
 from .views import FavoriteHouseViewSet, NotificationViewSet
 
@@ -14,6 +14,7 @@ router.register(r'categories', DimensionCategoryViewSet, basename='category')
 router.register(r'bookings', BookingViewSet, basename='booking')
 router.register(r'favorites', FavoriteHouseViewSet, basename='favorite')
 router.register(r'notifications', NotificationViewSet, basename='notification')
+router.register(r'messages', MessageViewSet, basename='message')
 
 urlpatterns = [
     path('', include(router.urls)),

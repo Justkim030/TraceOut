@@ -4,6 +4,8 @@
 cd backend
 python manage.py test apartments.tests apartments.tests_bookings accounts.tests --no-input
 
-## Frontend (Flutter)
-cd frontend
-flutter analyze --no-pub
+## Web app (React + TypeScript)
+cd webapp
+npm ci
+npm test
+npm run build

@@ -1,109 +1,72 @@
-# Technical Requirements Document
+# Technical Requirements
 
-## 1. System Overview
+## 1. System overview
 
-A hybrid mobile + backend platform comprising:
+StayNest is a responsive, installable web application backed by a Django REST API. The website works in desktop and mobile browsers; the supported mobile experience is the PWA, not an Android/iOS APK.
 
-- **Backend**: Django 6.0.5 REST API served via ASGI (Daphne), with Django REST Framework and Django Channels for WebSocket support.
-- **Frontend**: Flutter app targeting Android/iOS, using Bloc for state management.
-- **Infrastructure**: Docker Compose (prod) with Postgres 15, Redis 7, Nginx; optional S3 for media.
+- **Backend:** Django 6, Django REST Framework, SimpleJWT, Django Channels.
+- **Web app:** React, TypeScript, Vite, React Router, Leaflet/OpenStreetMap, and `vite-plugin-pwa`.
+- **Infrastructure:** Docker Compose with PostgreSQL, Redis, ASGI, and Nginx.
 
-## 2. Functional Requirements
+## 2. Functional requirements
 
-| ID | Requirement | Owner |
-|----|-------------|-------|
-| F-01 | User registration / login with JWT | Backend |
-| F-02 | Password reset flow | Backend |
-| F-03 | Account deletion | Backend |
-| F-04 | Hierarchical catalog: County → Category → House | Backend + Frontend |
-| F-05 | Property details with image gallery | Backend + Frontend |
-| F-06 | Search by name/county | Backend |
-| F-07 | Favorites (save / unsave) | Backend + Frontend |
-| F-08 | Booking request creation and status tracking | Backend + Frontend |
-| F-09 | Admin booking approval / cancellation | Backend + Frontend |
-| F-10 | Admin dashboard stats (total houses, bookings, users, recent activities, favorites) | Backend + Frontend |
-| F-11 | Real-time messaging between users and admins | Backend + Frontend |
-| F-12 | In-app notifications | Backend + Frontend |
-| F-13 | Local push notifications for bookings and messages | Frontend |
-| F-14 | Map view of properties | Frontend |
-| F-15 | WebSocket real-time updates (houses, messages, presence) | Backend + Frontend |
-| F-16 | Admin CRUD for listings (create/edit/delete) with multipart images | Backend + Frontend |
+| ID | Requirement | Status |
+|---|---|---|
+| F-01 | User registration and JWT login | Implemented |
+| F-02 | Password reset request and confirmation in the web app | Implemented |
+| F-03 | Account deletion | Implemented |
+| F-04 | County/category/property browsing | Implemented |
+| F-05 | Property details and image gallery | Implemented |
+| F-06 | Search and sort by name, location, and price | Implemented |
+| F-07 | Authenticated favorite create/read/delete | Implemented |
+| F-08 | Booking request and status tracking | Implemented |
+| F-09 | Admin booking approval and cancellation | Implemented |
+| F-10 | Admin listing and booking dashboard | Implemented |
+| F-11 | Authenticated renter/landlord-to-admin messaging | Implemented |
+| F-12 | User-scoped in-app notifications | Implemented |
+| F-13 | Browser notifications for booking and message events | Supported when notification permission is granted |
+| F-14 | Property map with location markers | Implemented with OpenStreetMap |
+| F-15 | House and conversation WebSocket updates with presence | Implemented |
+| F-16 | Listing create/read/update/delete, multipart images, and admin publishing | Implemented |
 
-## 3. Non-Functional Requirements
+## 3. Non-functional requirements
 
-| ID | Requirement |
-|----|-------------|
-| NF-01 | API must be versioned (`/api/v1/`). |
-| NF-02 | JWT access tokens expire in 30 minutes; refresh tokens in 7 days. |
-| NF-03 | WebSocket layer supports per-user channeling and presence. |
-| NF-04 | CORS must be restricted to configured origins in production. |
-| NF-05 | Static/media assets served via Nginx in production. |
-| NF-06 | Logging and error tracking (e.g., Sentry) available. |
-| NF-07 | Backend test coverage for apartments and accounts apps. |
-| NF-08 | Flutter build must support build-time API base URL override. |
+| ID | Requirement | Implementation |
+|---|---|---|
+| NF-01 | Versioned API | All application APIs use `/api/v1/`. |
+| NF-02 | JWT lifetime | 30-minute access tokens and 7-day refresh tokens; refresh is automatic. |
+| NF-03 | Per-user real-time updates | Authenticated message sockets are scoped to a renter/admin conversation; presence is limited to that conversation. |
+| NF-04 | Restricted production CORS | Same-origin production deployment; configure explicit origins when serving the API separately. |
+| NF-05 | Static/media serving | Nginx serves the PWA and collected Django static files; media is proxied to Django storage. |
+| NF-06 | Logging and error tracking | Structured application logging and optional Sentry via environment configuration. |
+| NF-07 | Backend business test coverage | Django tests cover accounts, listing, booking, uploads, messaging, and user-scoped features. |
+| NF-08 | Configurable API endpoint | Set `VITE_API_BASE_URL` when building the web app; same-origin `/api/v1` is the default. |
+| NF-09 | Installable web experience | Web manifest, app icons, generated service worker, offline app shell, responsive layouts, and mobile-browser support. |
+| NF-10 | No APK release requirement | CI and production deployment build the web PWA; Flutter/mobile artifacts are not built or published. |
 
-## 4. Backend Technical Requirements
+## 4. Backend requirements
 
-- **Language**: Python 3.11
-- **Framework**: Django 6.0.5, DRF 3.17.1
-- **API**: Versioned REST endpoints via DRF routers.
-- **Auth**: SimpleJWT + DRF TokenAuthentication; custom middleware for WebSocket token auth.
-- **Real-time**: Django Channels 4.3.2 over Daphne; in-memory channel layer locally, Redis in production.
-- **Database**: SQLite3 (local), PostgreSQL 15 (prod) via `dj_database_url`.
-- **Media**: Local file storage (local); S3 (prod via env).
-- **Filtering**: django-filter.
-- **CORS**: django-cors-headers.
-- **Testing**: pytest / Django test runner.
-- **Deployment**: Dockerfile builds Python 3.11 image; docker-compose.prod.yml.
+- Python 3.12; dependencies are pinned in `backend/requirements.txt` and `backend/requirements-prod.txt`.
+- SQLite for local development; PostgreSQL for production using `DATABASE_URL`.
+- Django REST Framework, SimpleJWT, Channels/Daphne, Redis-backed channels/cache in production.
+- Validate uploaded image content and size server-side; never trust browser MIME declarations.
+- Keep secrets in environment files or a secret manager; never commit `.env`, private keys, or credentials.
+- Use HTTPS at the public edge in production. Configure allowed hosts, secure headers, CORS, backups, and monitoring.
 
-## 5. Frontend Technical Requirements
+## 5. Web app requirements
 
-- **Framework**: Flutter (Dart ^3.11.4).
-- **State Management**: flutter_bloc (AuthBloc, HouseBloc, CatalogBloc).
-- **Networking**: HTTP client with Bearer JWT auth; WebSocket via `web_socket_channel`.
-- **Local Storage**: flutter_secure_storage for tokens.
-- **Notifications**: flutter_local_notifications.
-- **Map/Geo**: google_maps_flutter + geocoding.
-- **Images**: cached_network_image, image_picker, carousel_slider.
-- **Build**: API base URL passed via `--dart-define API_BASE_URL`.
+- React + TypeScript SPA, built with Vite and served by Nginx.
+- Responsive layouts support installable PWA use in modern desktop and mobile browsers; no native app build is required.
+- REST requests use Bearer JWT and refresh on expiry. Tokens stay in tab-scoped session storage; production must use HTTPS.
+- Browser push permissions are opt-in. API responses and authenticated content are not cached by the service worker.
+- Maps use OpenStreetMap tiles and do not require a Google browser API key.
+- Configure `VITE_API_BASE_URL` and, when needed, `VITE_WS_BASE_URL` at build time.
 
-## 6. Security Requirements
+## 6. Security requirements
 
-- JWT tokens transmitted over HTTPS only in production.
-- Sensitive credentials stored in env variables or Docker secrets.
-- File uploads validated for size and content type.
-- Admin endpoints protected by DRF permissions (`IsAdminUser`).
-- User data exposure limited via serializers (serializerMethodFields, nested relationships).
-- Account deletion performs soft/hard cleanup of user data.
-
-## 7. Data Requirements
-
-- Kenyan counties as a seeded reference dataset.
-- Properties tied to counties and categories.
-- Availability tracked per house (`available_units`) with booking overlap validation.
-- Activity audit trail for admin actions (`BookingAudit`).
-
-## 8. Third-party Dependencies
-
-| Component | Dependency |
-|-----------|-----------|
-| Auth | djangorestframework-simplejwt |
-| Async | channels, daphne |
-| DB | dj_database_url |
-| Filters | django-filter |
-| CORS | django-cors-headers |
-| Storage (opt) | django-storages + boto3 |
-| Monitoring (opt) | sentry-sdk |
-| Flutter HTTP | http |
-| Flutter State | flutter_bloc |
-| Flutter WS | web_socket_channel |
-| Flutter Maps | google_maps_flutter, geocoding |
-| Flutter Notifications | flutter_local_notifications |
-| Flutter Security | flutter_secure_storage |
-| Flutter Images | cached_network_image, carousel_slider, image_picker |
-
-## 9. Constraints
-
-- Mobile-first experience; no web app required for MVP.
-- Offline support is out of scope for MVP.
-- Payments integration deferred to post-MVP.
+- JWTs and WebSocket authentication are used only over HTTPS/WSS in production.
+- WebSocket credentials use the `staynest` subprotocol rather than query strings.
+- Admin actions are protected by backend role checks; hiding UI controls is not authorization.
+- User-owned bookings, favorites, notifications, and messages are filtered server-side.
+- Image uploads are content-checked and capped at 5 MB each.
+- Property contact details are withheld from anonymous API responses by default.

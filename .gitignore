@@ -32,6 +32,9 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+/webapp/node_modules/
+/webapp/dist/
+/webapp/tsconfig.tsbuildinfo
 
 # Symbolication related
 app.*.symbols

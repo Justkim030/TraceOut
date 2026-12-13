@@ -1,83 +1,33 @@
-# UI/UX Brief
+# StayNest UI/UX brief
 
-## 1. Brand & Positioning
+## Product direction
 
-StayNest is a modern, trustworthy rental platform for Kenyan renters. The experience should feel **simple, local, and reliable**. Visual style leans toward clean property photography, ample whitespace, and bold accents for CTAs.
+StayNest is a responsive rental web application and installable PWA. Desktop and mobile browsers use the same React application. Mobile experience must not depend on Android/iOS APK distribution.
 
-## 2. Design Principles
+## Users and primary journeys
 
-- **Clarity over density**: Show essential info first (price, location, image).
-- **Consistency**: Use shared components for cards, buttons, and forms.
-- **Accessibility**: Adequate contrast ratios, tap targets ≥ 48dp, legible type sizes.
-- **Offline resilience**: Clearly surface connectivity states; enable retry actions.
+- **Renter:** browse/search → inspect photos/details/map → save a favorite → request a viewing → track/cancel a booking → message the property team.
+- **Landlord:** sign in → create/edit/delete own listing and upload images → follow inquiries.
+- **Admin:** review listings → verify permission and publish → monitor bookings → approve/cancel requests → respond to messages.
 
-## 3. Color Palette (Proposed)
+## Interaction requirements
 
-| Role | Color | Usage |
-|------|-------|-------|
-| Primary | `#1B6B5A` (deep green) | CTAs, active states, headers. |
-| Secondary | `#E8F5E9` (light green tint) | Cards, backgrounds. |
-| Accent | `#FF7043` | Notifications, badges, alerts. |
-| Neutral | `#FFFFFF`, `#F5F5F5`, `#212121` | Surfaces and text. |
+- Keep navigation and main actions available with keyboard, touch, and accessible focus states.
+- Reflow property cards, forms, account screens, tables, messages, and map to small screens without horizontal page overflow.
+- Show loading, empty, validation, and server-error feedback near affected content.
+- Preserve useful location, price, availability, and booking status on small screens.
+- Ask for browser notification permission only after a user action; notifications are optional.
+- Offer a saved-home action and booking dates prominently on property detail.
+- Indicate draft/published/hidden and pending/confirmed/cancelled states with text as well as color.
+- Confirm destructive account/listing actions and display API errors.
 
-## 4. Typography
+## Visual system
 
-- **Headings**: Bold, tight line-height (e.g., 1.2).
-- **Body**: Regular, comfortable line-height (e.g., 1.5).
-- **Prices**: Tabular numerals for alignment.
+- Forest green conveys trust and is reserved for primary actions and navigation.
+- Warm neutrals, cream, and restrained gold make the catalog feel welcoming.
+- Use clear typography hierarchy, generous spacing, readable contrast, and content-first responsive grids.
+- Respect `prefers-reduced-motion`; do not rely on animation or color alone.
 
-## 5. Core Screens
+## Acceptance
 
-| Screen | Purpose | Key Components |
-|--------|---------|----------------|
-| **Splash** | Loading / initial check | Logo, status indicator. |
-| **Login / Register** | Auth entry | Form fields, validation, toggle link. |
-| **Dashboard Home** | Discover properties | Horizontal house cards, promo banners. |
-| **Catalog** | Browse hierarchy | County list, category grid, house cards. |
-| **Property Details** | Detailed view | Image carousel, price, description, contact/favorite/book buttons. |
-| **Search** | Find properties | Search bar, recent searches, suggestions. |
-| **Favorites** | Saved listings | Grid/list of favorite houses. |
-| **My Bookings** | Track reservations | Status badges (Pending/Confirmed/Cancelled), timeline. |
-| **Messages** | Chat with admin | Message bubbles, timestamp, read receipts. |
-| **Admin Dashboard** | Management overview | Stats cards, quick actions, recent activities. |
-| **Admin Bookings** | Manage requests | List with approve/cancel actions. |
-| **Profile** | Account management | Avatar, settings cards (password reset, delete). |
-| **Map** | Geo discovery | Markers, info windows, bottom sheet. |
-
-## 6. Navigation Pattern
-
-- **Bottom Navigation Bar**: Home, Map, Messages, Profile.
-- **Stack Navigation**: Catalog → Details, Search → Details.
-- **Admin Tabs**: Dashboard, Houses, Bookings, Messages.
-
-## 7. Component Patterns
-
-| Pattern | Description |
-|---------|-------------|
-| **House Card** | Image, title, county, price, availability badge. |
-| **Status Pill** | Rounded pill with text: Pending (amber), Confirmed (green), Cancelled (red). |
-| **Loading Shimmer** | Used during image/content fetches. |
-| **Empty State** | Illustration + primary CTA when list is empty. |
-| **Toast / Snackbar** | Success, error, and validation feedback. |
-
-## 8. Flutter Architecture Alignment
-
-- `Bloc` maps to user intents; `Repository` handles data sources.
-- Screens consume state via `BlocBuilder`.
-- Shared widgets in `core/widgets/` for house cards, status pills, etc.
-- Theme data centralized in `core/theme/`.
-
-## 9. Accessibility & Localization Notes
-
-- Support dynamic type scaling where feasible.
-- Use Semantics widgets for screen readers.
-- Date/time formatting uses `intl` package with Kenyan locale defaults.
-- Currency formatted with KES symbol and locale rules.
-
-## 10. Future Enhancements (Post-MVP)
-
-- Property photo upload and edit flows for admins.
-- Rating and review components.
-- Push-rich notification center with actions.
-- Dark mode support.
-- Swipe actions in lists (e.g., swipe to cancel/delete).
+Validate flows on mobile-sized and desktop viewports in browser; install the PWA on supported browsers. Authentication, API permissions, and listing ownership are always enforced server-side.

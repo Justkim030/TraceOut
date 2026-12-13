@@ -157,6 +157,28 @@ class Notification(models.Model):
         return f"{self.title} for {self.user.email}"
 
 
+class Message(models.Model):
+    sender = models.ForeignKey(
+        get_user_model(), on_delete=models.CASCADE, related_name='sent_rental_messages'
+    )
+    recipient = models.ForeignKey(
+        get_user_model(), on_delete=models.CASCADE, related_name='received_rental_messages'
+    )
+    content = models.TextField(max_length=4000)
+    is_read = models.BooleanField(default=False, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['created_at']
+        indexes = [
+            models.Index(fields=['sender', 'recipient', 'created_at']),
+            models.Index(fields=['recipient', 'is_read']),
+        ]
+
+    def __str__(self):
+        return f'Message {self.pk} from {self.sender_id} to {self.recipient_id}'
+
+
 class BookingAudit(models.Model):
     """Simple audit log for booking actions."""
     booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='audits', null=True, blank=True)

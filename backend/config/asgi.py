@@ -8,18 +8,22 @@ https://docs.djangoproject.com/en/6.0/howto/deployment/asgi/
 """
 
 import os
-from django.core.asgi import get_asgi_application
-from channels.routing import ProtocolTypeRouter, URLRouter
-from channels.auth import AuthMiddlewareStack
-from apartments import routing
-from .token_auth_middleware import TokenAuthMiddlewareStack
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 
+from django.core.asgi import get_asgi_application
+
+django_asgi_application = get_asgi_application()
+
+from channels.auth import AuthMiddlewareStack
+from channels.routing import ProtocolTypeRouter, URLRouter
+from apartments import routing
+from .token_auth_middleware import TokenAuthMiddlewareStack
+
 application = ProtocolTypeRouter({
-    "http": get_asgi_application(),
-    "websocket": TokenAuthMiddlewareStack(
-        AuthMiddlewareStack(
+    "http": django_asgi_application,
+    "websocket": AuthMiddlewareStack(
+        TokenAuthMiddlewareStack(
             URLRouter(
                 routing.websocket_urlpatterns
             )

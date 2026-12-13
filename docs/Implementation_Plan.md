@@ -1,91 +1,57 @@
-# Implementation Plan
+# Implementation Plan — Web PWA migration
 
-## 1. Guiding Principles
+## Goal
 
-- Ship end-to-end vertical slices first (one feature complete from backend to frontend).
-- Keep the API versioned (`/api/v1/`).
-- Maintain test coverage on backend business logic.
-- Use environment variables for secrets and build-time defines for frontend.
+Replace the Flutter mobile-client release path with one responsive React web app that can be used in a browser or installed as a PWA. Keep Django as the API and preserve the existing mobile-browser experience. Do not build or publish APKs.
 
-## 2. Phase Map
+## Delivery phases
 
-### Phase 0 — Foundation (Completed / In Progress)
-- [x] Django + DRF project setup
-- [x] Docker / docker-compose basics
-- [x] Auth (register, login, JWT, password reset)
-- [x] Accounts app models and tests
+### Phase 0 — Baseline and safety
+- [x] Preserve existing local work outside the migration branch.
+- [x] Keep the Django API versioned at `/api/v1/`.
+- [x] Use environment variables for secrets and build-time web configuration.
+- [x] Require a deployment-provided PostgreSQL password; do not ship a default Compose credential.
+- [x] Add test-only local credentials through a command that generates a random password.
 
-### Phase 1 — Core Catalog
-- [ ] Counties, categories, locations seed data
-- [ ] FactHouse model and migrations
-- [ ] House CRUD endpoints
-- [ ] Search/filter endpoints
-- [ ] Admin dashboard with stats
-- [ ] Flutter catalog screens (hierarchical browse)
-- [ ] Search screen
-- [ ] Property details screen
+### Phase 1 — Responsive web foundation
+- [x] React/TypeScript/Vite application and route guards.
+- [x] Responsive navigation, listing search, categories, details, and map.
+- [x] Installable PWA manifest, icons, app-shell caching, and update registration.
+- [x] API client with JWT refresh and surfaced validation errors.
 
-### Phase 2 — Media & Favorites
-- [ ] HouseImage model and multipart upload
-- [ ] FavoriteHouse endpoint
-- [ ] Flutter favorites screen and toggling logic
+### Phase 2 — User and property flows
+- [x] Registration, login, password reset request, profile update, and account deletion.
+- [x] Favorite create/read/delete.
+- [x] Booking request, renter status view, and cancellation.
+- [x] Landlord listing create/read/update/delete, including image uploads.
+- [x] Admin listing verification/publishing and booking approval/cancellation.
 
-### Phase 3 — Bookings
-- [ ] Booking model and migrations
-- [ ] Booking creation endpoint with validation
-- [ ] Admin booking manage endpoint (confirm/cancel)
-- [ ] BookingAudit model and endpoint
-- [ ] Flutter booking request flow
-- [ ] My Bookings screen
-- [ ] Push notification triggers
+### Phase 3 — Notifications and realtime
+- [x] User-scoped notifications and read state.
+- [x] Message API and responsive inbox.
+- [x] JWT-authenticated conversation WebSockets and presence.
+- [x] Browser notification permission and event handling.
 
-### Phase 4 — Real-time & Messaging
-- [ ] Channels WebSocket consumers (houses, messages)
-- [ ] Token auth middleware for WS scope
-- [ ] Message model
-- [ ] In-app messaging screens
-- [ ] Flutter Notification service setup
+### Phase 4 — Production web delivery
+- [x] Nginx serves the SPA and proxies REST, WebSocket, admin, and media traffic.
+- [x] Docker Compose serves the PWA without exposing the backend port publicly.
+- [x] CI tests and builds the web app; remove Flutter/APK build steps.
+- [x] Document local setup, secrets handling, deployment, and smoke-test accounts.
 
-### Phase 5 — Map & Polish
-- [ ] Location fields and mapping
-- [ ] Map screen with pins
-- [ ] Loading states, shimmer, empty states
-- [ ] Error handling and retry UX
+### Phase 5 — Verification
+- [x] Backend tests, migration checks, TypeScript build, frontend tests, and dependency audit.
+- [x] Confirm no local env files, databases, or generated test credentials are tracked.
+- [ ] Complete GitHub pull request and review before merge.
 
-### Phase 6 — Production Hardening
-- [ ] PostgreSQL-only data migration
-- [ ] Redis channel layer
-- [ ] Nginx static/media
-- [ ] S3 media storage opt-in
-- [ ] Sentry integration
-- [ ] End-to-end test review
+## Acceptance criteria
 
-## 3. Task Breakdown (Example: Property Details)
+- Users can register/sign in, browse/filter properties, view details/map, save favorites, request/cancel bookings, update profile, and delete their account.
+- Landlords can manage their own listings; admins can manage listings, verify/publish only after confirming permission, and approve/cancel bookings.
+- Messages and notifications remain scoped to the signed-in user; WebSocket requests are authenticated and conversation-scoped.
+- The PWA builds, installs on supported browsers, and caches only its static app shell and property images (never authenticated API responses).
+- CI runs backend tests and migration checks, PWA tests/build, dependency audits, and container builds; it does not produce mobile packages.
+- No development or production secrets are committed.
 
-| Step | Description | Type |
-|------|-------------|------|
-| 3.1 | Add `HouseImage` serializer and endpoint | Backend |
-| 3.2 | Update `FactHouse` serializer to include images | Backend |
-| 3.3 | Add `FavoriteHouse` create/destroy endpoint | Backend |
-| 3.4 | Add tests for house detail, images, favorites | Backend |
-| 3.5 | Build `PropertyDetailsScreen` in Flutter | Frontend |
-| 3.6 | Integrate favorites toggle with `HouseBloc` | Frontend |
-| 3.7 | Verify search links to detail screens | Frontend |
+## Local test accounts
 
-## 4. Milestones
-
-| Milestone | Deliverable |
-|-----------|-------------|
-| M1 | Alpha build: browse catalog, view details, register/login. |
-| M2 | Beta build: bookings + admin approval flow + notifications. |
-| M3 | Gamma build: messaging + map + favorites polish. |
-| M4 | Release candidate: production config, Redis, S3, monitoring. |
-
-## 5. Risk & Mitigation
-
-| Risk | Impact | Mitigation |
-|------|--------|------------|
-| WebSocket token auth complexity | Medium | Reuse DRF auth logic in middleware; keep consumers small. |
-| Geo data accuracy | Medium | Use Kenyan county boundaries from reliable sources; geocoding fallback. |
-| Image hosting costs | Low | Local storage for dev; S3 with lifecycle rules for prod. |
-| Sliding token expiry UX | Low | Refresh on app foreground using Flutter lifecycle. |
+Run `python manage.py create_demo_users` with `DJANGO_DEBUG=True`. It creates a renter and an admin with newly generated, one-time passwords and prints the credentials. The command refuses to run with debug disabled; do not reuse these credentials outside local testing.
